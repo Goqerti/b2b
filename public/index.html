@@ -1,0 +1,156 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Search Tour - B2B</title>
+<style>
+body{font-family:Arial;background:#fff;padding:18px}
+.card{background:#d9e6f2;padding:14px;border-radius:8px;box-shadow:0 1px 0 rgba(0,0,0,0.08);margin-bottom:12px}
+.row{display:flex;gap:12px;align-items:center}
+.col{flex:1}
+label{display:block;font-size:13px;margin-bottom:6px;color:#333}
+input,select{width:100%;padding:8px;border-radius:4px;border:1px solid #cfdbe9;background:#fff}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin-top:12px}
+.listbox{height:200px;overflow:auto;background:#fff;border:1px solid #cfdbe9;padding:8px;border-radius:4px}
+.bottom{background:#d9e6f2;padding:12px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
+.btn{background:#1f6f95;color:#fff;padding:10px 16px;border-radius:6px;border:none;cursor:pointer}
+.small{font-size:13px}
+.checkboxes{display:flex;gap:12px;flex-wrap:wrap}
+.checkboxes label{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<h2>Search Tour</h2>
+
+<div class="card">
+  <div class="row">
+    <div class="col">
+      <label>departure town</label>
+      <select id="departureTown"><option>Ташкент</option><option>Baku</option></select>
+    </div>
+    <div class="col">
+      <label>tour</label>
+      <select id="tourSelect"><option>----</option></select>
+    </div>
+    <div class="col">
+      <label>state</label>
+      <select id="stateSelect"><option>Азербайджан</option></select>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="row">
+    <div style="flex:1">
+      <label>departure from</label>
+      <input id="dateFrom" type="date" />
+    </div>
+    <div style="width:140px">
+      <label>nights from</label>
+      <select id="nightsFrom"><option>7</option><option>5</option></select>
+    </div>
+    <div style="width:120px">
+      <label>adult</label>
+      <select id="adultCount"><option>1</option><option selected>2</option></select>
+    </div>
+    <div style="width:120px">
+      <label>price</label>
+      <select id="currency"><option>USD</option><option>AZN</option></select>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filters">
+    <div>
+      <label>town</label>
+      <div class="listbox" id="townList"></div>
+    </div>
+    <div>
+      <label>category</label>
+      <div class="listbox" id="categoryList"></div>
+    </div>
+    <div>
+      <label>hotel</label>
+      <input id="hotelSearch" placeholder="search hotel..." />
+      <div class="listbox" id="hotelList"></div>
+    </div>
+    <div>
+      <label>meal</label>
+      <div class="listbox" id="mealList"></div>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="bottom">
+    <div class="checkboxes small">
+      <label><input type="checkbox" id="childSeparate"/> children on a separate bed</label>
+      <label><input type="checkbox" id="noStopSale" checked/> no stop-sale</label>
+      <label><input type="checkbox" id="flightSeats"/> flight seats</label>
+      <label><input type="checkbox" id="instantConfirm"/> instant confirmation</label>
+      <label><input type="checkbox" id="comfortableSeats"/> comfortable seats</label>
+    </div>
+    <div>
+      <label style="display:block;font-size:0.9em">group results <input type="checkbox" id="groupResults" checked/></label>
+      <button class="btn" onclick="search()">Search</button>
+    </div>
+  </div>
+</div>
+
+<div id="results" class="card" style="min-height:80px">
+  <h3>Results</h3>
+  <div id="resultsInner"></div>
+</div>
+
+<script>
+async function loadInitial(){
+  const dests = await fetch('/api/destinations').then(r=>r.json());
+  const hotels = await fetch('/api/hotels').then(r=>r.json());
+  const townList = document.getElementById('townList');
+  townList.innerHTML='';
+  dests.forEach(d=>{ const lab=document.createElement('label'); lab.style.display='block'; lab.innerHTML='<input type="checkbox" value="'+d.id+'"/> '+d.name; townList.appendChild(lab); });
+  const categoryList = document.getElementById('categoryList');
+  ['2*','3*','4*','5*','Others'].forEach(c=>{ const lab=document.createElement('label'); lab.style.display='block'; lab.innerHTML='<input type="checkbox" value="'+c+'"/> '+c; categoryList.appendChild(lab); });
+  const hotelList = document.getElementById('hotelList');
+  hotels.forEach(h=>{ const lab=document.createElement('label'); lab.style.display='block'; lab.innerHTML='<input type="checkbox" value="'+h.id+'"/> '+h.name+' ('+h.stars+'*)'; hotelList.appendChild(lab); });
+  const mealList = document.getElementById('mealList');
+  ['BB','FB','FBT','HB','Room only'].forEach(m=>{ const lab=document.createElement('label'); lab.style.display='block'; lab.innerHTML='<input type="checkbox" value="'+m+'"/> '+m; mealList.appendChild(lab); });
+}
+
+async function search(){
+  const hotelChecks = Array.from(document.querySelectorAll('#hotelList input[type=checkbox]:checked')).map(i=>i.value);
+  const nights = Number(document.getElementById('nightsFrom').value) || 1;
+  const adults = Number(document.getElementById('adultCount').value) || 1;
+  const children = 0;
+  const resultsInner = document.getElementById('resultsInner');
+  resultsInner.innerHTML = 'Searching...';
+  const hotels = await fetch('/api/hotels').then(r=>r.json());
+  const filtered = hotels.filter(h => hotelChecks.length ? hotelChecks.includes(h.id) : true)
+                         .filter(h => {
+                           const ns = Array.from(document.querySelectorAll('#categoryList input[type=checkbox]:checked')).map(x=>x.value);
+                           if (!ns.length) return true;
+                           return ns.includes((h.stars||'') + '*') || (ns.includes('Others') && (h.stars<2));
+                         });
+  if (!filtered.length) { resultsInner.innerHTML = '<i>No results</i>'; return; }
+  resultsInner.innerHTML = '';
+  filtered.forEach(h => {
+    const div = document.createElement('div');
+    div.style.padding='8px'; div.style.borderBottom='1px solid rgba(0,0,0,0.05)';
+    const btn = document.createElement('button'); btn.textContent='Calculate'; btn.style.marginLeft='8px';
+    btn.onclick = async ()=> {
+      const res = await fetch('/api/calculate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({hotelId:h.id,nights,adults,children})});
+      const j = await res.json();
+      alert('Total: ' + j.total + ' (hotel: '+j.hotel.name+')');
+    };
+    div.innerHTML = '<strong>'+h.name+'</strong> — '+(h.stars||'')+'* — price: '+(h.price||0) + ' per adult/night';
+    div.appendChild(btn);
+    resultsInner.appendChild(div);
+  });
+}
+
+loadInitial();
+</script>
+
+</body>
+</html>

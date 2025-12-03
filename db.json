@@ -1,0 +1,56 @@
+{
+  "hotels": [
+    {
+      "id": "h1",
+      "name": "Alba Hotel & Spa 3*",
+      "destinationId": "d1",
+      "stars": 3,
+      "price": 40,
+      "childPrice": 20,
+      "meal": [
+        "BB",
+        "HB"
+      ],
+      "stopSale": false
+    },
+    {
+      "id": "h2",
+      "name": "Amber Hotel 4*",
+      "destinationId": "d1",
+      "stars": 4,
+      "price": 70,
+      "childPrice": 35,
+      "meal": [
+        "BB",
+        "FB"
+      ],
+      "stopSale": false
+    },
+    {
+      "name": "ss",
+      "destinationId": "d1",
+      "stars": 2,
+      "price": 50,
+      "meal": [],
+      "stopSale": false,
+      "childPrice": 4,
+      "id": "mipofyuffczhpe",
+      "createdAt": "2025-12-03T07:20:02.343Z"
+    }
+  ],
+  "destinations": [
+    {
+      "id": "d1",
+      "name": "Baku"
+    },
+    {
+      "id": "d2",
+      "name": "Qabala"
+    },
+    {
+      "id": "d3",
+      "name": "Naftalan"
+    }
+  ],
+  "settings": {}
+}

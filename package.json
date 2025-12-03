@@ -1,0 +1,14 @@
+{
+  "name": "b2b-tour-system",
+  "version": "2.0.0",
+  "description": "B2B tour package builder (Node.js + JSON DB + admin + search UI)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "express": "^4.22.1"
+  }
+}
